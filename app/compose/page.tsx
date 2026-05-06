@@ -21,7 +21,7 @@ export default async function ComposePage() {
   if (!profileData) redirect('/login')
   const profile = profileData as Profile
 
-  if (profile.role === 'student') redirect('/dashboard')
+  if (profile.role === 'student') redirect('/dashboard') // students can't compose
 
   return (
     <AppLayout profile={profile}>

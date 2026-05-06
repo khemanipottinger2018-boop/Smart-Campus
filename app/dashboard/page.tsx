@@ -21,7 +21,7 @@ export default async function DashboardPage() {
   if (!profileData) redirect('/login')
   const profile = profileData as Profile
 
-  if (profile.role !== 'student') redirect('/compose')
+  // All roles can view the feed — lecturers/admins just also have /compose
 
   // Use the server client (has session via cookies) — browser client has no session server-side
   const [announcementsResult, readsResult] = await Promise.all([

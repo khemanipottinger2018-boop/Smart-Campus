@@ -3,23 +3,13 @@
 import { useRouter } from 'next/navigation'
 import { logout } from '@/lib/supabase/auth'
 import { LogOutIcon } from '@/components/Icons'
+import { Sidebar } from '@/components/Sidebar'
+import { BottomNav } from '@/components/BottomNav'
 import type { Profile } from '@/types'
 
 interface AppLayoutProps {
   profile: Profile
   children: React.ReactNode
-}
-
-const roleColors: Record<string, string> = {
-  student: 'bg-blue-100 text-blue-700',
-  lecturer: 'bg-violet-100 text-violet-700',
-  admin: 'bg-orange-100 text-orange-700',
-}
-
-const roleLabels: Record<string, string> = {
-  student: 'Student',
-  lecturer: 'Lecturer',
-  admin: 'Admin',
 }
 
 export function AppLayout({ profile, children }: AppLayoutProps) {
@@ -34,49 +24,49 @@ export function AppLayout({ profile, children }: AppLayoutProps) {
   const initials = `${profile.first_name[0]}${profile.last_name[0]}`.toUpperCase()
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7]">
-      <header className="bg-white/80 backdrop-blur-md border-b border-gray-200/60 sticky top-0 z-40">
-        <div className="max-w-3xl mx-auto px-6 h-14 flex items-center justify-between">
+    <div className="min-h-screen bg-[#F5F5F7] flex">
 
-          {/* Brand */}
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-[#0A2540] flex items-center justify-center shrink-0">
-              <span className="text-white text-[10px] font-black tracking-tight">SC</span>
-            </div>
-            <span className="font-semibold text-gray-900 text-sm tracking-tight">Smart Campus</span>
-          </div>
+      {/* Desktop sidebar */}
+      <Sidebar profile={profile} />
 
-          {/* Right side */}
-          <div className="flex items-center gap-3">
-            {/* Role badge */}
-            <span className={`hidden sm:inline-flex text-xs font-semibold px-2.5 py-1 rounded-full ${roleColors[profile.role] ?? 'bg-gray-100 text-gray-600'}`}>
-              {roleLabels[profile.role] ?? profile.role}
-            </span>
+      {/* Main area — offset by sidebar width on desktop */}
+      <div className="flex-1 flex flex-col min-w-0 lg:ml-60">
 
-            {/* Avatar + name */}
+        {/* Mobile top bar */}
+        <header className="lg:hidden bg-white/80 backdrop-blur-md border-b border-gray-200/60 sticky top-0 z-20">
+          <div className="flex items-center justify-between px-5 h-14">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-full bg-[#0A2540] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-[#0A2540] flex items-center justify-center">
+                <span className="text-white text-[10px] font-black tracking-tight">SC</span>
+              </div>
+              <span className="text-sm font-bold text-gray-900 tracking-tight">Smart Campus</span>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-full bg-[#0A2540] flex items-center justify-center">
                 <span className="text-white text-[10px] font-bold leading-none">{initials}</span>
               </div>
-              <span className="hidden sm:block text-sm font-medium text-gray-700">
-                {profile.first_name}
-              </span>
+              <button
+                onClick={handleLogout}
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+                aria-label="Sign out"
+              >
+                <LogOutIcon className="w-3.5 h-3.5" />
+              </button>
             </div>
-
-            {/* Sign out */}
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-700 transition-colors duration-150 px-2 py-1.5 rounded-lg hover:bg-gray-100"
-              aria-label="Sign out"
-            >
-              <LogOutIcon className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Sign out</span>
-            </button>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="max-w-3xl mx-auto px-6 py-8">{children}</main>
+        {/* Page content */}
+        <main className="flex-1 px-5 py-6 pb-28 lg:px-8 lg:py-8 lg:pb-8 max-w-3xl w-full mx-auto">
+          {children}
+        </main>
+
+      </div>
+
+      {/* Mobile bottom nav */}
+      <BottomNav profile={profile} />
+
     </div>
   )
 }
