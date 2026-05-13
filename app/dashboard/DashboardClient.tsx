@@ -18,10 +18,20 @@ interface DashboardClientProps {
   userRole: string
 }
 
+const DISMISSED_KEY = (userId: string) => `sc_dismissed_${userId}`
+
+function loadDismissed(userId: string): Set<string> {
+  if (typeof window === 'undefined') return new Set()
+  try {
+    return new Set(JSON.parse(localStorage.getItem(DISMISSED_KEY(userId)) ?? '[]'))
+  } catch { return new Set() }
+}
+
 export function DashboardClient({ initialAnnouncements, userId, userRole }: DashboardClientProps) {
   const [activeTab, setActiveTab] = useState<FilterTab>('all')
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const [newIds, setNewIds] = useState<Set<string>>(new Set())
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(() => loadDismissed(userId))
 
   const handleNew = useCallback((ann: AnnouncementWithRead) => {
     setToasts((prev) => [
@@ -57,18 +67,25 @@ export function DashboardClient({ initialAnnouncements, userId, userRole }: Dash
   const handleDismiss = (id: string) => {
     markReadLocal(id)
     removeAnnouncement(id)
+    setDismissedIds((prev) => {
+      const next = new Set(prev).add(id)
+      localStorage.setItem(DISMISSED_KEY(userId), JSON.stringify(Array.from(next)))
+      return next
+    })
   }
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id))
   }, [])
 
-  const total = announcements.length
-  const unreadCount = announcements.filter((a) => !a.isRead).length
-  const urgentCount = announcements.filter((a) => a.priority === 'high').length
-  const activeEmergency = announcements.find((a) => a.priority === 'high' && !a.isRead)
+  const visible = announcements.filter((a) => !dismissedIds.has(a.id))
 
-  const filtered = announcements.filter((a) => {
+  const total = visible.length
+  const unreadCount = visible.filter((a) => !a.isRead).length
+  const urgentCount = visible.filter((a) => a.priority === 'high').length
+  const activeEmergency = visible.find((a) => a.priority === 'high' && !a.isRead)
+
+  const filtered = visible.filter((a) => {
     if (activeTab === 'unread') return !a.isRead
     if (activeTab === 'urgent') return a.priority === 'high'
     return true
