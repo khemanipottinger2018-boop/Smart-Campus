@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react'
 import { useRealtimeAnnouncements } from '@/lib/hooks/useRealtimeAnnouncements'
-import { markAsRead } from '@/lib/supabase/announcements'
+import { markAsRead, deleteAnnouncement } from '@/lib/supabase/announcements'
 import { AnnouncementCard } from '@/components/AnnouncementCard'
 import { Tabs } from '@/components/Tabs'
 import { ToastContainer, type ToastItem } from '@/components/Toast'
@@ -15,9 +15,10 @@ type FilterTab = 'all' | 'unread' | 'urgent'
 interface DashboardClientProps {
   initialAnnouncements: AnnouncementWithRead[]
   userId: string
+  userRole: string
 }
 
-export function DashboardClient({ initialAnnouncements, userId }: DashboardClientProps) {
+export function DashboardClient({ initialAnnouncements, userId, userRole }: DashboardClientProps) {
   const [activeTab, setActiveTab] = useState<FilterTab>('all')
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const [newIds, setNewIds] = useState<Set<string>>(new Set())
@@ -37,7 +38,7 @@ export function DashboardClient({ initialAnnouncements, userId }: DashboardClien
     }, 3500)
   }, [])
 
-  const { announcements, markRead: markReadLocal } = useRealtimeAnnouncements(
+  const { announcements, markRead: markReadLocal, removeAnnouncement } = useRealtimeAnnouncements(
     initialAnnouncements,
     userId,
     handleNew
@@ -46,6 +47,16 @@ export function DashboardClient({ initialAnnouncements, userId }: DashboardClien
   const handleRead = async (id: string) => {
     markReadLocal(id)
     await markAsRead(id, userId).catch(console.error)
+  }
+
+  const handleDelete = async (id: string) => {
+    removeAnnouncement(id)
+    await deleteAnnouncement(id).catch(console.error)
+  }
+
+  const handleDismiss = (id: string) => {
+    markReadLocal(id)
+    removeAnnouncement(id)
   }
 
   const dismissToast = useCallback((id: string) => {
@@ -151,6 +162,10 @@ export function DashboardClient({ initialAnnouncements, userId }: DashboardClien
               key={a.id}
               announcement={a}
               onRead={handleRead}
+              onDelete={handleDelete}
+              onDismiss={handleDismiss}
+              canDelete={a.created_by === userId || userRole === 'admin'}
+              canDismiss={a.created_by !== userId && userRole !== 'admin'}
               isNew={newIds.has(a.id)}
             />
           ))

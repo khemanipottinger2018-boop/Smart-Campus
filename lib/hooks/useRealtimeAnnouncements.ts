@@ -22,7 +22,6 @@ export function useRealtimeAnnouncements(
     seenIds.current = new Set(initial.map((a) => a.id))
   }, [initial])
 
-  // Merge freshly-polled data, preserving local isRead optimistic state
   const mergePolled = (fresh: AnnouncementWithRead[]) => {
     setAnnouncements((prev) => {
       const prevById = new Map(prev.map((a) => [a.id, a]))
@@ -38,8 +37,6 @@ export function useRealtimeAnnouncements(
       if (newOnes.length === 0) return prev
 
       newOnes.forEach((a) => onNewRef.current(a))
-
-      // Merge: new ones at top, existing ones keep their local read state
       return fresh.map((a) => prevById.get(a.id) ?? a)
     })
   }
@@ -62,6 +59,15 @@ export function useRealtimeAnnouncements(
           onNewRef.current(withRead)
         }
       )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'announcements' },
+        (payload) => {
+          const deletedId = (payload.old as { id: string }).id
+          seenIds.current.delete(deletedId)
+          setAnnouncements((prev) => prev.filter((a) => a.id !== deletedId))
+        }
+      )
       .subscribe((status) => {
         console.log('[Realtime] status:', status)
         if (status === 'CHANNEL_ERROR') {
@@ -74,11 +80,16 @@ export function useRealtimeAnnouncements(
     }
   }, [userId])
 
-  // ── Polling fallback (catches anything realtime misses) ──────
+  // ── Polling fallback ─────────────────────────────────────────
   useEffect(() => {
     const poll = setInterval(async () => {
       try {
         const fresh = await fetchAnnouncements(userId)
+        // Also remove any that disappeared (expired or deleted)
+        setAnnouncements((prev) => {
+          const freshIds = new Set(fresh.map((a) => a.id))
+          return prev.filter((a) => freshIds.has(a.id))
+        })
         mergePolled(fresh)
       } catch {
         // silent — realtime is primary
@@ -94,5 +105,10 @@ export function useRealtimeAnnouncements(
     )
   }
 
-  return { announcements, markRead }
+  const removeAnnouncement = (announcementId: string) => {
+    seenIds.current.delete(announcementId)
+    setAnnouncements((prev) => prev.filter((a) => a.id !== announcementId))
+  }
+
+  return { announcements, markRead, removeAnnouncement }
 }

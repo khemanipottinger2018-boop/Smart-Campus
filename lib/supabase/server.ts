@@ -18,7 +18,6 @@ export function createClient() {
               cookieStore.set(name, value, options)
             )
           } catch {
-            // Server component — cookie writes are ignored
           }
         },
       },

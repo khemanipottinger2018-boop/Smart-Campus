@@ -46,7 +46,7 @@ export default async function DashboardPage() {
 
   return (
     <AppLayout profile={profile}>
-      <DashboardClient initialAnnouncements={announcements} userId={user.id} />
+      <DashboardClient initialAnnouncements={announcements} userId={user.id} userRole={profile.role} />
     </AppLayout>
   )
 }

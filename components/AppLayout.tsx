@@ -42,7 +42,7 @@ export function AppLayout({ profile, children }: AppLayoutProps) {
               <span className="text-sm font-bold text-gray-900 tracking-tight">Smart Campus</span>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-1.5">
               <div className="w-7 h-7 rounded-full bg-[#0A2540] flex items-center justify-center">
                 <span className="text-white text-[10px] font-bold leading-none">{initials}</span>
               </div>

@@ -1,8 +1,9 @@
 'use client'
 
+import React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { HomeIcon, EditIcon } from '@/components/Icons'
+import { HomeIcon, EditIcon, SettingsIcon } from '@/components/Icons'
 import type { Profile } from '@/types'
 
 interface BottomNavProps {
@@ -10,12 +11,13 @@ interface BottomNavProps {
 }
 
 function navItems(role: string) {
-  const items = [
+  const items: { label: string; href: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { label: 'Feed', href: '/dashboard', icon: HomeIcon },
   ]
   if (role === 'lecturer' || role === 'admin') {
     items.push({ label: 'Compose', href: '/compose', icon: EditIcon })
   }
+  items.push({ label: 'Settings', href: '/settings', icon: SettingsIcon })
   return items
 }
 

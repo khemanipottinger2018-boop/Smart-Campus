@@ -18,6 +18,7 @@ export interface Announcement {
   priority: Priority
   is_global: boolean
   created_at: string
+  expires_at: string | null
   profiles?: { first_name: string; last_name: string } | null
 }
 
