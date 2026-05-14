@@ -15,31 +15,16 @@ export function useRealtimeAnnouncements(
   const [announcements, setAnnouncements] = useState<AnnouncementWithRead[]>(initial)
   const onNewRef = useRef(onNew)
   const seenIds = useRef<Set<string>>(new Set(initial.map((a) => a.id)))
+  // IDs removed from local state but not yet confirmed deleted in DB.
+  // Prevents the poll from treating them as "new" and restoring them.
+  const pendingDeletes = useRef<Set<string>>(new Set())
   onNewRef.current = onNew
 
   useEffect(() => {
     setAnnouncements(initial)
     seenIds.current = new Set(initial.map((a) => a.id))
+    pendingDeletes.current = new Set()
   }, [initial])
-
-  const mergePolled = (fresh: AnnouncementWithRead[]) => {
-    setAnnouncements((prev) => {
-      const prevById = new Map(prev.map((a) => [a.id, a]))
-      const newOnes: AnnouncementWithRead[] = []
-
-      for (const a of fresh) {
-        if (!seenIds.current.has(a.id)) {
-          seenIds.current.add(a.id)
-          newOnes.push(a)
-        }
-      }
-
-      if (newOnes.length === 0) return prev
-
-      newOnes.forEach((a) => onNewRef.current(a))
-      return fresh.map((a) => prevById.get(a.id) ?? a)
-    })
-  }
 
   // ── Supabase Realtime ────────────────────────────────────────
   useEffect(() => {
@@ -64,7 +49,9 @@ export function useRealtimeAnnouncements(
         { event: 'DELETE', schema: 'public', table: 'announcements' },
         (payload) => {
           const deletedId = (payload.old as { id: string }).id
+          // DB confirmed the delete — clean up tracking sets
           seenIds.current.delete(deletedId)
+          pendingDeletes.current.delete(deletedId)
           setAnnouncements((prev) => prev.filter((a) => a.id !== deletedId))
         }
       )
@@ -85,12 +72,26 @@ export function useRealtimeAnnouncements(
     const poll = setInterval(async () => {
       try {
         const fresh = await fetchAnnouncements(userId)
-        // Also remove any that disappeared (expired or deleted)
+
+        // Exclude items we've already optimistically removed — don't let the
+        // poll restore them before the DB delete fires (race condition fix).
+        const effective = fresh.filter((a) => !pendingDeletes.current.has(a.id))
+
+        // Detect genuinely new items (posted by someone else since last poll)
+        const newOnes: AnnouncementWithRead[] = []
+        for (const a of effective) {
+          if (!seenIds.current.has(a.id)) {
+            seenIds.current.add(a.id)
+            newOnes.push(a)
+          }
+        }
+        newOnes.forEach((a) => onNewRef.current(a))
+
+        // Single state update: merge read state from prev, apply DB truth
         setAnnouncements((prev) => {
-          const freshIds = new Set(fresh.map((a) => a.id))
-          return prev.filter((a) => freshIds.has(a.id))
+          const prevById = new Map(prev.map((a) => [a.id, a]))
+          return effective.map((a) => prevById.get(a.id) ?? a)
         })
-        mergePolled(fresh)
       } catch {
         // silent — realtime is primary
       }
@@ -106,7 +107,8 @@ export function useRealtimeAnnouncements(
   }
 
   const removeAnnouncement = (announcementId: string) => {
-    seenIds.current.delete(announcementId)
+    // Track as pending so the poll doesn't restore it before the DB delete fires
+    pendingDeletes.current.add(announcementId)
     setAnnouncements((prev) => prev.filter((a) => a.id !== announcementId))
   }
 

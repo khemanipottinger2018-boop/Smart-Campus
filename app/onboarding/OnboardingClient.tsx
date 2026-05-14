@@ -101,9 +101,7 @@ export function OnboardingClient({ profile }: OnboardingClientProps) {
       {/* Top bar */}
       <div className="w-full max-w-sm flex items-center justify-between pt-14">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-[#0A2540] flex items-center justify-center shrink-0">
-            <span className="text-white text-[10px] font-black tracking-tight">SC</span>
-          </div>
+          <img src="/logo.png" alt="Smart Campus" className="h-7 w-auto shrink-0" />
           <span className="text-sm font-bold text-gray-900 tracking-tight">Smart Campus</span>
         </div>
         {!isLast && (

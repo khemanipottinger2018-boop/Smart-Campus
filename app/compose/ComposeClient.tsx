@@ -18,6 +18,7 @@ interface FormState {
   priority: Priority
   isGlobal: boolean
   targetRole: string
+  targetDepartment: string
 }
 
 const PRIORITIES: { value: Priority; label: string; desc: string; Icon: React.FC<{ className?: string }> }[] = [
@@ -34,6 +35,15 @@ const priorityActive: Record<Priority, string> = {
 
 const ROLES = ['student', 'lecturer', 'admin'] as const
 
+const DEPARTMENTS = [
+  'Computing',
+  'Business',
+  'Engineering',
+  'Science',
+  'Humanities',
+  'Health & Social Care',
+] as const
+
 export function ComposeClient({ userId }: ComposeClientProps) {
   const [form, setForm] = useState<FormState>({
     title: '',
@@ -41,6 +51,7 @@ export function ComposeClient({ userId }: ComposeClientProps) {
     priority: 'low',
     isGlobal: true,
     targetRole: '',
+    targetDepartment: '',
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -66,7 +77,7 @@ export function ComposeClient({ userId }: ComposeClientProps) {
     setError(null)
 
     // Capture before reset to avoid stale closure in toast message
-    const { priority, isGlobal, targetRole } = form
+    const { priority, isGlobal, targetRole, targetDepartment } = form
 
     try {
       await createAnnouncement({
@@ -76,17 +87,25 @@ export function ComposeClient({ userId }: ComposeClientProps) {
         isGlobal,
         createdBy: userId,
         targetRole: isGlobal ? undefined : targetRole || undefined,
+        targetDepartment: isGlobal ? undefined : targetDepartment || undefined,
       })
-      setForm({ title: '', body: '', priority: 'low', isGlobal: true, targetRole: '' })
+      setForm({ title: '', body: '', priority: 'low', isGlobal: true, targetRole: '', targetDepartment: '' })
+
+      let targetLabel = 'all users'
+      if (!isGlobal) {
+        if (targetDepartment && targetRole) targetLabel = `${targetDepartment} ${targetRole}s`
+        else if (targetDepartment) targetLabel = `${targetDepartment} dept.`
+        else if (targetRole) targetLabel = `${targetRole}s`
+        else targetLabel = 'selected group'
+      }
+
       setToasts((prev) => [
         ...prev,
         {
           id: `toast-${Date.now()}`,
           message: priority === 'high'
             ? 'Emergency alert broadcast to campus'
-            : isGlobal
-            ? 'Announcement sent to all users'
-            : `Announcement sent${targetRole ? ` to ${targetRole}s` : ''}`,
+            : `Announcement sent to ${targetLabel}`,
           type: priority === 'high' ? 'urgent' : 'info',
         },
       ])
@@ -186,7 +205,7 @@ export function ComposeClient({ userId }: ComposeClientProps) {
                   {form.isGlobal ? 'Broadcast to everyone' : 'Send to a specific group'}
                 </p>
                 <p className="text-xs text-gray-400 mt-0.5">
-                  {form.isGlobal ? 'All students and staff will be notified' : 'Choose a role below'}
+                  {form.isGlobal ? 'All students and staff will be notified' : 'Filter by role and/or department below'}
                 </p>
               </div>
             </div>
@@ -207,23 +226,49 @@ export function ComposeClient({ userId }: ComposeClientProps) {
             </button>
           </div>
 
-          {/* Target role */}
+          {/* Target filters */}
           {!form.isGlobal && (
-            <div className="flex flex-col gap-1.5 animate-slide-in">
-              <label htmlFor="targetRole" className="text-sm font-medium text-gray-700">Target role</label>
-              <select
-                id="targetRole"
-                value={form.targetRole}
-                onChange={(e) => set('targetRole', e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-gray-900 bg-white outline-none focus:border-[#0A2540] focus:ring-2 focus:ring-[#0A2540]/10 transition-all duration-150"
-              >
-                <option value="">All roles</option>
-                {ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {r.charAt(0).toUpperCase() + r.slice(1)}
-                  </option>
-                ))}
-              </select>
+            <div className="flex flex-col gap-3 animate-slide-in">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="targetRole" className="text-sm font-medium text-gray-700">Role</label>
+                  <select
+                    id="targetRole"
+                    value={form.targetRole}
+                    onChange={(e) => set('targetRole', e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-900 bg-white outline-none focus:border-[#0A2540] focus:ring-2 focus:ring-[#0A2540]/10 transition-all duration-150"
+                  >
+                    <option value="">Any role</option>
+                    {ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {r.charAt(0).toUpperCase() + r.slice(1)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="targetDepartment" className="text-sm font-medium text-gray-700">Department</label>
+                  <select
+                    id="targetDepartment"
+                    value={form.targetDepartment}
+                    onChange={(e) => set('targetDepartment', e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-900 bg-white outline-none focus:border-[#0A2540] focus:ring-2 focus:ring-[#0A2540]/10 transition-all duration-150"
+                  >
+                    <option value="">Any dept.</option>
+                    {DEPARTMENTS.map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              {(form.targetRole || form.targetDepartment) && (
+                <p className="text-xs text-gray-400">
+                  Sending to{' '}
+                  <span className="font-medium text-gray-600">
+                    {[form.targetDepartment, form.targetRole ? `${form.targetRole}s` : ''].filter(Boolean).join(' ')} only
+                  </span>
+                </p>
+              )}
             </div>
           )}
 

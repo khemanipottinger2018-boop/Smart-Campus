@@ -1,55 +1,66 @@
-// Generates solid-color PNG icons for the PWA manifest using only Node built-ins.
-import { deflateSync } from 'zlib'
+// Generates PWA icons from the real logo, cropped tight using sharp.
+import sharp from 'sharp'
 import { writeFileSync } from 'fs'
 
-const crcTable = new Uint32Array(256)
-for (let i = 0; i < 256; i++) {
-  let c = i
-  for (let j = 0; j < 8; j++) c = (c & 1) ? 0xEDB88320 ^ (c >>> 1) : c >>> 1
-  crcTable[i] = c
-}
-function crc32(buf) {
-  let crc = 0xFFFFFFFF
-  for (const byte of buf) crc = crcTable[(crc ^ byte) & 0xFF] ^ (crc >>> 8)
-  return (crc ^ 0xFFFFFFFF) >>> 0
-}
-function chunk(type, data) {
-  const t = Buffer.from(type, 'ascii')
-  const len = Buffer.alloc(4); len.writeUInt32BE(data.length, 0)
-  const crcBuf = Buffer.alloc(4); crcBuf.writeUInt32BE(crc32(Buffer.concat([t, data])), 0)
-  return Buffer.concat([len, t, data, crcBuf])
-}
+const src = 'public/logo-source.jpeg'
 
-function solidPNG(size, hex) {
-  const r = parseInt(hex.slice(1, 3), 16)
-  const g = parseInt(hex.slice(3, 5), 16)
-  const b = parseInt(hex.slice(5, 7), 16)
+// Auto-trim the gray background, then add proportional padding, then resize.
+// We generate three icons:
+//   icon-72.png  — shield mark only (top ~60% of cropped image) for small sizes
+//   icon-192.png — full logo (shield + text)
+//   icon-512.png — full logo (shield + text), maskable-safe padding applied
 
-  const ihdr = Buffer.alloc(13)
-  ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4)
-  ihdr[8] = 8; ihdr[9] = 2 // 8-bit RGB
+async function generate() {
+  const meta = await sharp(src).metadata()
+  console.log(`Source: ${meta.width}x${meta.height}`)
 
-  const stride = 1 + size * 3
-  const raw = Buffer.alloc(size * stride)
-  for (let y = 0; y < size; y++) {
-    const row = y * stride
-    raw[row] = 0 // filter: none
-    for (let x = 0; x < size; x++) {
-      raw[row + 1 + x * 3] = r
-      raw[row + 1 + x * 3 + 1] = g
-      raw[row + 1 + x * 3 + 2] = b
-    }
+  // 1. Trim the light-gray border (background ~RGB 236,242,242).
+  //    Threshold 55 catches the gradient fade at the edges without biting into the logo.
+  const trimmed = sharp(src).trim({ background: { r: 236, g: 242, b: 242 }, threshold: 55 })
+  const trimMeta = await trimmed.clone().toBuffer({ resolveWithObject: true }).then(r => r.info)
+  console.log(`Trimmed: ${trimMeta.width}x${trimMeta.height}`)
+
+  // --- Full-logo icons (192 & 512) ---
+  // Add ~8% padding so the logo has breathing room inside the icon square.
+  for (const size of [192, 512]) {
+    const pad = Math.round(size * 0.08)
+    const inner = size - pad * 2
+    await trimmed
+      .clone()
+      .resize(inner, inner, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 } })
+      .flatten({ background: { r: 255, g: 255, b: 255 } })
+      .extend({ top: pad, bottom: pad, left: pad, right: pad, background: { r: 255, g: 255, b: 255 } })
+      .png()
+      .toFile(`public/icon-${size}.png`)
+    console.log(`✓ public/icon-${size}.png`)
   }
 
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), // PNG sig
-    chunk('IHDR', ihdr),
-    chunk('IDAT', deflateSync(raw)),
-    chunk('IEND', Buffer.alloc(0)),
-  ])
+  // --- Small icon (72) — shield mark only (top 62% of the trimmed image) ---
+  // The shield occupies roughly the top 62% of the cropped logo image.
+  const { width: tw, height: th } = await trimmed.clone().toBuffer({ resolveWithObject: true }).then(r => r.info)
+  const shieldHeight = Math.round(th * 0.62)
+
+  const pad72 = Math.round(72 * 0.1)
+  const inner72 = 72 - pad72 * 2
+
+  await trimmed
+    .clone()
+    .extract({ left: 0, top: 0, width: tw, height: shieldHeight })
+    .resize(inner72, inner72, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 } })
+    .flatten({ background: { r: 255, g: 255, b: 255 } })
+    .extend({ top: pad72, bottom: pad72, left: pad72, right: pad72, background: { r: 255, g: 255, b: 255 } })
+    .png()
+    .toFile('public/icon-72.png')
+  console.log('✓ public/icon-72.png (shield mark)')
+
+  // --- logo.png — wide crop for in-app header/sidebar use ---
+  // Full logo at 2× display size (320px wide) with transparent background where possible.
+  await trimmed
+    .clone()
+    .resize(320, null, { fit: 'inside' })
+    .png()
+    .toFile('public/logo.png')
+  console.log('✓ public/logo.png (in-app, 320px wide)')
 }
 
-for (const size of [72, 192, 512]) {
-  writeFileSync(`public/icon-${size}.png`, solidPNG(size, '#0A2540'))
-  console.log(`✓ public/icon-${size}.png`)
-}
+generate().catch(err => { console.error(err); process.exit(1) })

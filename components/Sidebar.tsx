@@ -45,9 +45,7 @@ export function Sidebar({ profile }: SidebarProps) {
 
       {/* Logo */}
       <div className="flex items-center gap-2.5 px-5 h-16 border-b border-gray-100 shrink-0">
-        <div className="w-7 h-7 rounded-lg bg-[#0A2540] flex items-center justify-center shrink-0">
-          <span className="text-white text-[10px] font-black tracking-tight">SC</span>
-        </div>
+        <img src="/logo.png" alt="Smart Campus" className="h-8 w-auto shrink-0" />
         <div>
           <p className="text-sm font-bold text-gray-900 leading-tight tracking-tight">Smart Campus</p>
           <p className="text-[10px] text-gray-400 leading-tight">Alert System</p>

@@ -83,7 +83,7 @@ export function DashboardClient({ initialAnnouncements, userId, userRole }: Dash
   const total = visible.length
   const unreadCount = visible.filter((a) => !a.isRead).length
   const urgentCount = visible.filter((a) => a.priority === 'high').length
-  const activeEmergency = visible.find((a) => a.priority === 'high' && !a.isRead)
+  const activeEmergency = visible.find((a) => a.priority === 'high' && !a.isRead && a.created_by !== userId)
 
   const filtered = visible.filter((a) => {
     if (activeTab === 'unread') return !a.isRead

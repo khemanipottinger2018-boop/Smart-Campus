@@ -106,11 +106,8 @@ export default function LoginPage() {
         <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-blue-500/10 blur-3xl pointer-events-none" />
 
         {/* Logo */}
-        <div className="flex items-center gap-3 relative">
-          <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center">
-            <span className="text-white text-sm font-black tracking-tight">SC</span>
-          </div>
-          <span className="text-white font-semibold tracking-tight">Smart Campus</span>
+        <div className="relative">
+          <img src="/logo.png" alt="Smart Campus" className="h-16 w-auto rounded-xl bg-white/90 p-1.5" />
         </div>
 
         {/* Tagline + features */}
@@ -146,10 +143,7 @@ export default function LoginPage() {
 
           {/* Mobile-only wordmark */}
           <div className="flex flex-col items-center mb-8 lg:hidden">
-            <div className="w-12 h-12 rounded-2xl bg-[#0A2540] flex items-center justify-center mb-3">
-              <span className="text-white font-black text-base tracking-tight">SC</span>
-            </div>
-            <h1 className="text-xl font-bold text-gray-900">Smart Campus</h1>
+            <img src="/logo.png" alt="Smart Campus" className="h-20 w-auto mb-1" />
             <p className="text-sm text-gray-400 mt-1">Campus Alert System</p>
           </div>
 

@@ -36,9 +36,7 @@ export function AppLayout({ profile, children }: AppLayoutProps) {
         <header className="lg:hidden bg-white/80 backdrop-blur-md border-b border-gray-200/60 sticky top-0 z-20">
           <div className="flex items-center justify-between px-5 h-14">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-[#0A2540] flex items-center justify-center">
-                <span className="text-white text-[10px] font-black tracking-tight">SC</span>
-              </div>
+              <img src="/logo.png" alt="Smart Campus" className="h-7 w-auto" />
               <span className="text-sm font-bold text-gray-900 tracking-tight">Smart Campus</span>
             </div>
 

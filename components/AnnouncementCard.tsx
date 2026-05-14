@@ -1,8 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { ZapIcon, AlertTriangleIcon, TrashIcon, XIcon } from '@/components/Icons'
 import type { AnnouncementWithRead } from '@/types'
+
+const SWIPE_THRESHOLD = 72
 
 const priorityConfig = {
   low: {
@@ -71,10 +73,16 @@ export function AnnouncementCard({
 }: AnnouncementCardProps) {
   const [expanded, setExpanded] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [dragX, setDragX] = useState(0)
+  const [isDragging, setIsDragging] = useState(false)
+  const touchStartX = useRef(0)
   const config = priorityConfig[announcement.priority]
   const expiry = formatExpiry(announcement.expires_at, announcement.priority)
 
+  const canSwipe = canDelete || canDismiss
+
   const handleClick = () => {
+    if (dragX !== 0) return // swipe in progress, don't expand
     setExpanded((v) => !v)
     if (!announcement.isRead) onRead(announcement.id)
   }
@@ -94,16 +102,66 @@ export function AnnouncementCard({
     onDismiss?.(announcement.id)
   }
 
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (!canSwipe) return
+    touchStartX.current = e.touches[0].clientX
+    setIsDragging(true)
+  }
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!canSwipe) return
+    const dx = e.touches[0].clientX - touchStartX.current
+    if (dx < 0) setDragX(Math.max(dx, -110))
+  }
+
+  const handleTouchEnd = () => {
+    if (!canSwipe) return
+    setIsDragging(false)
+    if (dragX <= -SWIPE_THRESHOLD) {
+      setDragX(0)
+      if (canDelete) onDelete?.(announcement.id)
+      else if (canDismiss) onDismiss?.(announcement.id)
+    } else {
+      setDragX(0)
+    }
+  }
+
+  const swipeProgress = Math.min(Math.abs(dragX) / SWIPE_THRESHOLD, 1)
+
   return (
+    <div className="relative overflow-hidden rounded-2xl">
+      {/* Action background revealed on swipe */}
+      {canSwipe && (
+        <div
+          className={[
+            'absolute inset-y-0 right-0 flex items-center justify-center w-24',
+            canDelete ? 'bg-red-500' : 'bg-gray-400',
+          ].join(' ')}
+          style={{ opacity: swipeProgress }}
+        >
+          {canDelete
+            ? <TrashIcon className="w-5 h-5 text-white" />
+            : <XIcon className="w-5 h-5 text-white" />}
+        </div>
+      )}
+
     <div
       onClick={handleClick}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => e.key === 'Enter' && handleClick()}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      style={{
+        transform: `translateX(${dragX}px)`,
+        transition: isDragging ? 'none' : 'transform 0.2s ease',
+      }}
       className={[
         'group relative bg-white rounded-2xl border border-gray-100 border-l-4 shadow-sm cursor-pointer',
-        'transition-all duration-200 hover:shadow-md hover:-translate-y-0.5',
+        'hover:shadow-md hover:-translate-y-0.5',
         'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A2540]/20',
+        isDragging ? '' : 'transition-all duration-200',
         config.border,
         announcement.priority === 'high' ? 'bg-red-50/20' : '',
         isNew ? 'animate-slide-in ring-2 ring-[#FF7A00]/20' : '',
@@ -195,6 +253,7 @@ export function AnnouncementCard({
           </div>
         </div>
       </div>
+    </div>
     </div>
   )
 }
