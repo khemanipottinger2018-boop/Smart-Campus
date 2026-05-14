@@ -8,6 +8,7 @@ export interface Profile {
   role: Role
   department: string | null
   created_at: string
+  onboarded: boolean
 }
 
 export interface Announcement {

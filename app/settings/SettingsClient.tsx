@@ -1,6 +1,8 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { PushToggle } from '@/components/PushToggle'
+import { resetOnboarding } from '@/lib/supabase/auth'
 import type { Profile } from '@/types'
 
 const roleColors: Record<string, string> = {
@@ -14,6 +16,13 @@ interface SettingsClientProps {
 }
 
 export function SettingsClient({ profile }: SettingsClientProps) {
+  const router = useRouter()
+
+  const handleReplayTour = async () => {
+    await resetOnboarding(profile.id).catch(console.error)
+    router.push('/onboarding?replay=true')
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -59,6 +68,25 @@ export function SettingsClient({ profile }: SettingsClientProps) {
             </p>
           </div>
           <PushToggle userId={profile.id} inline />
+        </div>
+      </section>
+
+      {/* About */}
+      <section className="bg-white rounded-2xl border border-gray-200/60 overflow-hidden">
+        <div className="px-5 py-4 border-b border-gray-100">
+          <h2 className="text-sm font-semibold text-gray-900">About</h2>
+        </div>
+        <div className="px-5 py-4 flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-gray-900">App tour</p>
+            <p className="text-xs text-gray-500 mt-0.5">Replay the onboarding walkthrough</p>
+          </div>
+          <button
+            onClick={handleReplayTour}
+            className="text-sm font-medium text-[#0A2540] hover:underline transition-colors"
+          >
+            Replay
+          </button>
         </div>
       </section>
     </div>

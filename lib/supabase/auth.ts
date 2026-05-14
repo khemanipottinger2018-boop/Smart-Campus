@@ -50,3 +50,21 @@ export async function getUserProfile(userId: string): Promise<Profile> {
   if (error) throw error
   return data as Profile
 }
+
+export async function markOnboarded(userId: string) {
+  const supabase = createClient()
+  const { error } = await supabase
+    .from('profiles')
+    .update({ onboarded: true })
+    .eq('id', userId)
+  if (error) throw error
+}
+
+export async function resetOnboarding(userId: string) {
+  const supabase = createClient()
+  const { error } = await supabase
+    .from('profiles')
+    .update({ onboarded: false })
+    .eq('id', userId)
+  if (error) throw error
+}
