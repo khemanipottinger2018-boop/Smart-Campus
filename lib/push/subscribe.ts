@@ -52,8 +52,6 @@ export async function subscribeToPush(userId: string): Promise<PushStatus> {
     return 'granted'
   } catch (err) {
     console.error('[Push] subscribe failed:', err)
-    // Return the actual browser permission state — 'denied' only if the browser truly denied,
-    // not just because our subscription call failed (e.g. missing VAPID key).
     return Notification.permission as PushStatus
   }
 }
